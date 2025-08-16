@@ -1,0 +1,823 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Badge } from "@/components/ui/badge"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Textarea } from "@/components/ui/textarea"
+import {
+  Package,
+  ShoppingCart,
+  Users,
+  DollarSign,
+  Plus,
+  Edit,
+  Trash2,
+  Eye,
+  TrendingUp,
+  Star,
+  ArrowLeft,
+  Upload,
+  Save,
+  X,
+} from "lucide-react"
+import { useRouter } from "next/navigation"
+
+interface Product {
+  id: number
+  name: string
+  category: string
+  price: number
+  stock: number
+  status: "active" | "inactive"
+  image: string
+  description: string
+  rating: number
+  collection: string
+}
+
+interface Order {
+  id: number
+  customer: string
+  email: string
+  total: number
+  status: "pending" | "processing" | "shipped" | "delivered"
+  date: string
+  items: number
+}
+
+export default function AdminPanel() {
+  const router = useRouter()
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null)
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
+
+  const [products, setProducts] = useState<Product[]>([
+    {
+      id: 1,
+      name: "Anel de Diamante Clássico",
+      category: "Anéis",
+      price: 2500,
+      stock: 15,
+      status: "active",
+      image: "/placeholder.svg?height=100&width=100",
+      description: "Anel elegante com diamante solitário de alta qualidade, perfeito para ocasiões especiais.",
+      rating: 4.8,
+      collection: "Luxo Premium",
+    },
+    {
+      id: 2,
+      name: "Colar de Pérolas",
+      category: "Colares",
+      price: 800,
+      stock: 8,
+      status: "active",
+      image: "/placeholder.svg?height=100&width=100",
+      description: "Colar clássico com pérolas naturais cultivadas, ideal para looks sofisticados.",
+      rating: 4.6,
+      collection: "Clássica",
+    },
+    {
+      id: 3,
+      name: "Brincos de Esmeralda",
+      category: "Brincos",
+      price: 1200,
+      stock: 0,
+      status: "inactive",
+      image: "/placeholder.svg?height=100&width=100",
+      description: "Brincos sofisticados com esmeraldas naturais e acabamento em ouro 18k.",
+      rating: 4.9,
+      collection: "Pedras Preciosas",
+    },
+  ])
+
+  const [orders, setOrders] = useState<Order[]>([
+    {
+      id: 1001,
+      customer: "Maria Silva",
+      email: "maria@email.com",
+      total: 2500,
+      status: "delivered",
+      date: "2024-01-15",
+      items: 1,
+    },
+    {
+      id: 1002,
+      customer: "João Santos",
+      email: "joao@email.com",
+      total: 2000,
+      status: "shipped",
+      date: "2024-01-16",
+      items: 2,
+    },
+    {
+      id: 1003,
+      customer: "Ana Costa",
+      email: "ana@email.com",
+      total: 800,
+      status: "processing",
+      date: "2024-01-17",
+      items: 1,
+    },
+  ])
+
+  const [newProduct, setNewProduct] = useState({
+    name: "",
+    category: "",
+    price: "",
+    stock: "",
+    description: "",
+    image: "",
+    collection: "",
+  })
+
+  useEffect(() => {
+    const userType = localStorage.getItem("userType")
+    if (userType !== "admin") {
+      router.push("/")
+      return
+    }
+    setIsAdmin(true)
+  }, [router])
+
+  const handleAddProduct = () => {
+    if (newProduct.name && newProduct.category && newProduct.price) {
+      const product: Product = {
+        id: products.length + 1,
+        name: newProduct.name,
+        category: newProduct.category,
+        price: Number.parseFloat(newProduct.price),
+        stock: Number.parseInt(newProduct.stock) || 0,
+        status: "active",
+        image: newProduct.image || "/placeholder.svg?height=100&width=100",
+        description: newProduct.description,
+        rating: 0,
+        collection: newProduct.collection,
+      }
+      setProducts([...products, product])
+      setNewProduct({ name: "", category: "", price: "", stock: "", description: "", image: "", collection: "" })
+      setIsAddDialogOpen(false)
+    }
+  }
+
+  const handleEditProduct = (product: Product) => {
+    setEditingProduct({ ...product })
+    setIsEditDialogOpen(true)
+  }
+
+  const handleUpdateProduct = () => {
+    if (editingProduct) {
+      setProducts(products.map((p) => (p.id === editingProduct.id ? editingProduct : p)))
+      setEditingProduct(null)
+      setIsEditDialogOpen(false)
+    }
+  }
+
+  const handleDeleteProduct = (id: number) => {
+    setProducts(products.filter((p) => p.id !== id))
+  }
+
+  const handleImageUpload = (file: File, isEditing = false) => {
+    if (!file.type.startsWith("image/")) {
+      alert("Por favor, selecione apenas arquivos de imagem.")
+      return
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      // 5MB limit
+      alert("A imagem deve ter no máximo 5MB.")
+      return
+    }
+
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      const imageUrl = e.target?.result as string
+
+      // Salvar no localStorage para persistência (em produção, usar um serviço de storage)
+      const imageId = `product_image_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+      localStorage.setItem(imageId, imageUrl)
+
+      if (isEditing && editingProduct) {
+        setEditingProduct({ ...editingProduct, image: imageUrl })
+      } else {
+        setNewProduct({ ...newProduct, image: imageUrl })
+      }
+    }
+
+    reader.onerror = () => {
+      alert("Erro ao processar a imagem. Tente novamente.")
+    }
+
+    reader.readAsDataURL(file)
+  }
+
+  const handleUpdateOrderStatus = (orderId: number, newStatus: Order["status"]) => {
+    setOrders(orders.map((order) => (order.id === orderId ? { ...order, status: newStatus } : order)))
+  }
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "pending":
+        return "bg-yellow-100 text-yellow-800"
+      case "processing":
+        return "bg-blue-100 text-blue-800"
+      case "shipped":
+        return "bg-purple-100 text-purple-800"
+      case "delivered":
+        return "bg-green-100 text-green-800"
+      case "active":
+        return "bg-green-100 text-green-800"
+      case "inactive":
+        return "bg-red-100 text-red-800"
+      default:
+        return "bg-gray-100 text-gray-800"
+    }
+  }
+
+  if (!isAdmin) {
+    return <div className="flex items-center justify-center min-h-screen">Carregando...</div>
+  }
+
+  const totalRevenue = orders.reduce((sum, order) => sum + order.total, 0)
+  const totalProducts = products.length
+  const totalOrders = orders.length
+  const totalCustomers = new Set(orders.map((order) => order.email)).size
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="bg-white shadow-sm border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center py-4">
+            <div className="flex items-center space-x-4">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.push("/")}
+                className="flex items-center space-x-2"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Voltar à Loja</span>
+              </Button>
+              <h1 className="text-2xl font-bold text-gray-900">Painel Administrativo</h1>
+            </div>
+            <div className="text-sm text-gray-500">Bem-vindo, Administrador</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Receita Total</CardTitle>
+              <DollarSign className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">R$ {totalRevenue.toLocaleString()}</div>
+              <p className="text-xs text-muted-foreground">
+                <TrendingUp className="inline h-3 w-3 mr-1" />
+                +12% em relação ao mês anterior
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Produtos</CardTitle>
+              <Package className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{totalProducts}</div>
+              <p className="text-xs text-muted-foreground">
+                {products.filter((p) => p.status === "active").length} ativos
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Pedidos</CardTitle>
+              <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{totalOrders}</div>
+              <p className="text-xs text-muted-foreground">
+                {orders.filter((o) => o.status === "pending").length} pendentes
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Clientes</CardTitle>
+              <Users className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{totalCustomers}</div>
+              <p className="text-xs text-muted-foreground">Clientes únicos</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Tabs defaultValue="products" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="products">Produtos</TabsTrigger>
+            <TabsTrigger value="orders">Pedidos</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="products" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <div className="flex justify-between items-center">
+                  <div>
+                    <CardTitle>Gerenciar Produtos</CardTitle>
+                    <CardDescription>Adicione, edite ou remova produtos do catálogo</CardDescription>
+                  </div>
+                  <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button className="flex items-center space-x-2">
+                        <Plus className="h-4 w-4" />
+                        <span>Adicionar Produto</span>
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                      <DialogHeader>
+                        <DialogTitle>Adicionar Novo Produto</DialogTitle>
+                        <DialogDescription>Preencha os dados do novo produto</DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <Label htmlFor="name">Nome do Produto</Label>
+                            <Input
+                              id="name"
+                              value={newProduct.name}
+                              onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })}
+                              placeholder="Ex: Anel de Ouro"
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="category">Categoria</Label>
+                            <Select
+                              value={newProduct.category}
+                              onValueChange={(value) => setNewProduct({ ...newProduct, category: value })}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Selecione uma categoria" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="Anéis">Anéis</SelectItem>
+                                <SelectItem value="Colares">Colares</SelectItem>
+                                <SelectItem value="Brincos">Brincos</SelectItem>
+                                <SelectItem value="Pulseiras">Pulseiras</SelectItem>
+                                <SelectItem value="Relógios">Relógios</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <Label htmlFor="price">Preço (R$)</Label>
+                            <Input
+                              id="price"
+                              type="number"
+                              value={newProduct.price}
+                              onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })}
+                              placeholder="0.00"
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="stock">Estoque</Label>
+                            <Input
+                              id="stock"
+                              type="number"
+                              value={newProduct.stock}
+                              onChange={(e) => setNewProduct({ ...newProduct, stock: e.target.value })}
+                              placeholder="0"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <Label htmlFor="description">Descrição</Label>
+                          <Textarea
+                            id="description"
+                            value={newProduct.description}
+                            onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })}
+                            placeholder="Descrição detalhada do produto..."
+                            rows={3}
+                          />
+                        </div>
+
+                        <div>
+                          <Label htmlFor="collection">Coleção</Label>
+                          <Select
+                            value={newProduct.collection}
+                            onValueChange={(value) => setNewProduct({ ...newProduct, collection: value })}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecione uma coleção" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Luxo Premium">Luxo Premium</SelectItem>
+                              <SelectItem value="Clássica">Clássica</SelectItem>
+                              <SelectItem value="Moderna">Moderna</SelectItem>
+                              <SelectItem value="Pedras Preciosas">Pedras Preciosas</SelectItem>
+                              <SelectItem value="Vintage">Vintage</SelectItem>
+                              <SelectItem value="Casual">Casual</SelectItem>
+                              <SelectItem value="Noiva">Noiva</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div>
+                          <Label>Imagem do Produto</Label>
+                          <div className="space-y-3">
+                            <div className="flex items-center space-x-3">
+                              <Input
+                                value={newProduct.image}
+                                onChange={(e) => setNewProduct({ ...newProduct, image: e.target.value })}
+                                placeholder="URL da imagem ou faça upload"
+                              />
+                              <div className="relative">
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0]
+                                    if (file) handleImageUpload(file)
+                                  }}
+                                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                />
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  className="flex items-center space-x-2 bg-transparent"
+                                >
+                                  <Upload className="h-4 w-4" />
+                                  <span>Upload</span>
+                                </Button>
+                              </div>
+                            </div>
+                            {newProduct.image && (
+                              <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                                <img
+                                  src={newProduct.image || "/placeholder.svg"}
+                                  alt="Preview"
+                                  className="w-20 h-20 object-cover rounded-md border shadow-sm"
+                                />
+                                <div className="flex-1">
+                                  <p className="text-sm font-medium text-gray-900">Imagem carregada</p>
+                                  <p className="text-xs text-gray-500">Clique no X para remover</p>
+                                </div>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setNewProduct({ ...newProduct, image: "" })}
+                                  className="text-red-600 hover:text-red-700"
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex space-x-3 pt-4">
+                          <Button onClick={handleAddProduct} className="flex-1">
+                            <Plus className="h-4 w-4 mr-2" />
+                            Adicionar Produto
+                          </Button>
+                          <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
+                            Cancelar
+                          </Button>
+                        </div>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Produto</TableHead>
+                      <TableHead>Categoria</TableHead>
+                      <TableHead>Coleção</TableHead>
+                      <TableHead>Preço</TableHead>
+                      <TableHead>Estoque</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Avaliação</TableHead>
+                      <TableHead>Ações</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {products.map((product) => (
+                      <TableRow key={product.id}>
+                        <TableCell className="flex items-center space-x-3">
+                          <img
+                            src={product.image || "/placeholder.svg"}
+                            alt={product.name}
+                            className="w-12 h-12 rounded-md object-cover border"
+                          />
+                          <div className="max-w-xs">
+                            <div className="font-medium">{product.name}</div>
+                            <div className="text-sm text-gray-500 truncate">{product.description}</div>
+                          </div>
+                        </TableCell>
+                        <TableCell>{product.category}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{product.collection}</Badge>
+                        </TableCell>
+                        <TableCell>R$ {product.price.toLocaleString()}</TableCell>
+                        <TableCell>
+                          <span className={product.stock === 0 ? "text-red-600 font-medium" : ""}>{product.stock}</span>
+                        </TableCell>
+                        <TableCell>
+                          <Badge className={getStatusColor(product.status)}>
+                            {product.status === "active" ? "Ativo" : "Inativo"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center space-x-1">
+                            <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                            <span>{product.rating}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center space-x-2">
+                            <Button variant="ghost" size="sm">
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="sm" onClick={() => handleEditProduct(product)}>
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDeleteProduct(product.id)}
+                              className="text-red-600 hover:text-red-700"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="orders" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Gerenciar Pedidos</CardTitle>
+                <CardDescription>Visualize e atualize o status dos pedidos</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Pedido</TableHead>
+                      <TableHead>Cliente</TableHead>
+                      <TableHead>Data</TableHead>
+                      <TableHead>Items</TableHead>
+                      <TableHead>Total</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Ações</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {orders.map((order) => (
+                      <TableRow key={order.id}>
+                        <TableCell className="font-medium">#{order.id}</TableCell>
+                        <TableCell>
+                          <div>
+                            <div className="font-medium">{order.customer}</div>
+                            <div className="text-sm text-gray-500">{order.email}</div>
+                          </div>
+                        </TableCell>
+                        <TableCell>{new Date(order.date).toLocaleDateString("pt-BR")}</TableCell>
+                        <TableCell>{order.items}</TableCell>
+                        <TableCell>R$ {order.total.toLocaleString()}</TableCell>
+                        <TableCell>
+                          <Select
+                            value={order.status}
+                            onValueChange={(value: Order["status"]) => handleUpdateOrderStatus(order.id, value)}
+                          >
+                            <SelectTrigger className="w-32">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="pending">Pendente</SelectItem>
+                              <SelectItem value="processing">Processando</SelectItem>
+                              <SelectItem value="shipped">Enviado</SelectItem>
+                              <SelectItem value="delivered">Entregue</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </TableCell>
+                        <TableCell>
+                          <Button variant="ghost" size="sm">
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Editar Produto</DialogTitle>
+            <DialogDescription>Modifique os dados do produto</DialogDescription>
+          </DialogHeader>
+          {editingProduct && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="edit-name">Nome do Produto</Label>
+                  <Input
+                    id="edit-name"
+                    value={editingProduct.name}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="edit-category">Categoria</Label>
+                  <Select
+                    value={editingProduct.category}
+                    onValueChange={(value) => setEditingProduct({ ...editingProduct, category: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Anéis">Anéis</SelectItem>
+                      <SelectItem value="Colares">Colares</SelectItem>
+                      <SelectItem value="Brincos">Brincos</SelectItem>
+                      <SelectItem value="Pulseiras">Pulseiras</SelectItem>
+                      <SelectItem value="Relógios">Relógios</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <Label htmlFor="edit-price">Preço (R$)</Label>
+                  <Input
+                    id="edit-price"
+                    type="number"
+                    value={editingProduct.price}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, price: Number.parseFloat(e.target.value) })}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="edit-stock">Estoque</Label>
+                  <Input
+                    id="edit-stock"
+                    type="number"
+                    value={editingProduct.stock}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, stock: Number.parseInt(e.target.value) })}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="edit-status">Status</Label>
+                  <Select
+                    value={editingProduct.status}
+                    onValueChange={(value: "active" | "inactive") =>
+                      setEditingProduct({ ...editingProduct, status: value })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">Ativo</SelectItem>
+                      <SelectItem value="inactive">Inativo</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="edit-collection">Coleção</Label>
+                <Select
+                  value={editingProduct.collection}
+                  onValueChange={(value) => setEditingProduct({ ...editingProduct, collection: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Luxo Premium">Luxo Premium</SelectItem>
+                    <SelectItem value="Clássica">Clássica</SelectItem>
+                    <SelectItem value="Moderna">Moderna</SelectItem>
+                    <SelectItem value="Pedras Preciosas">Pedras Preciosas</SelectItem>
+                    <SelectItem value="Vintage">Vintage</SelectItem>
+                    <SelectItem value="Casual">Casual</SelectItem>
+                    <SelectItem value="Noiva">Noiva</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="edit-description">Descrição</Label>
+                <Textarea
+                  id="edit-description"
+                  value={editingProduct.description}
+                  onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })}
+                  rows={3}
+                />
+              </div>
+
+              <div>
+                <Label>Imagem do Produto</Label>
+                <div className="space-y-3">
+                  <div className="flex items-center space-x-3">
+                    <Input
+                      value={editingProduct.image}
+                      onChange={(e) => setEditingProduct({ ...editingProduct, image: e.target.value })}
+                      placeholder="URL da imagem ou faça upload"
+                    />
+                    <div className="relative">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0]
+                          if (file) handleImageUpload(file, true)
+                        }}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      />
+                      <Button type="button" variant="outline" className="flex items-center space-x-2 bg-transparent">
+                        <Upload className="h-4 w-4" />
+                        <span>Upload</span>
+                      </Button>
+                    </div>
+                  </div>
+                  {editingProduct.image && (
+                    <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                      <img
+                        src={editingProduct.image || "/placeholder.svg"}
+                        alt="Preview"
+                        className="w-20 h-20 object-cover rounded-md border shadow-sm"
+                      />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">Imagem atual</p>
+                        <p className="text-xs text-gray-500">Faça upload de uma nova ou clique no X para remover</p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setEditingProduct({ ...editingProduct, image: "" })}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex space-x-3 pt-4">
+                <Button onClick={handleUpdateProduct} className="flex-1">
+                  <Save className="h-4 w-4 mr-2" />
+                  Salvar Alterações
+                </Button>
+                <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
+                  Cancelar
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
